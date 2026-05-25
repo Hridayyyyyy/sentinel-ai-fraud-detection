@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sentinel AI — Fraud Detection System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ===================== RESET & ROOT ===================== */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#020a18;
+  --bg2:#040d1f;
+  --bg3:#071428;
+  --surface:rgba(255,255,255,0.04);
+  --surface2:rgba(255,255,255,0.07);
+  --surface3:rgba(255,255,255,0.10);
+  --border:rgba(0,200,255,0.12);
+  --border2:rgba(0,200,255,0.28);
+  --border3:rgba(0,200,255,0.50);
+  --neon:#00c8ff;
+  --neon2:#7c3aed;
+  --neon3:#06b6d4;
+  --neon4:#10b981;
+  --neon5:#f59e0b;
+  --danger:#ef4444;
+  --warn:#f59e0b;
+  --text:#e2e8f0;
+  --text2:#94a3b8;
+  --text3:#475569;
+  --font:'Syne',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --r8:8px;--r12:12px;--r16:16px;--r20:20px;--r24:24px;--r32:32px;
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{background:var(--bg);color:var(--text);font-family:var(--font);overflow-x:hidden;line-height:1.6}
+a{text-decoration:none;color:inherit}
+button{cursor:pointer;font-family:var(--font)}
+img{max-width:100%}
+::selection{background:rgba(0,200,255,0.2);color:#fff}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:rgba(0,200,255,0.3);border-radius:3px}
+
+/* ===================== UTILITIES ===================== */
+.container{max-width:1280px;margin:0 auto;padding:0 2rem}
+.gradient-text{background:linear-gradient(135deg,#fff 0%,var(--neon) 55%,var(--neon2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.gradient-text2{background:linear-gradient(135deg,var(--neon),var(--neon3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.glow-line{height:1px;background:linear-gradient(90deg,transparent 0%,var(--neon) 30%,var(--neon2) 70%,transparent 100%);opacity:0.25}
+
+/* ===================== NAV ===================== */
+#navbar{
+  position:fixed;top:0;left:0;right:0;z-index:999;
+  height:64px;display:flex;align-items:center;
+  background:rgba(2,10,24,0.85);backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+  transition:all 0.3s;
+}
+.nav-inner{width:100%;max-width:1280px;margin:0 auto;padding:0 2rem;display:flex;align-items:center;justify-content:space-between}
+.nav-logo{display:flex;align-items:center;gap:12px}
+.logo-shield{
+  width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,var(--neon),var(--neon2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;box-shadow:0 0 24px rgba(0,200,255,0.5);
+  position:relative;overflow:hidden;
+}
+.logo-shield::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent);border-radius:10px}
+.logo-text{font-size:1.15rem;font-weight:800;letter-spacing:-0.5px}
+.logo-text span{color:var(--neon2)}
+.nav-links{display:flex;gap:2rem;align-items:center}
+.nav-links a{font-size:0.875rem;color:var(--text2);transition:color 0.2s;font-weight:500}
+.nav-links a:hover{color:var(--neon)}
+.nav-status{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);
+  border-radius:20px;padding:5px 14px;font-family:var(--mono);font-size:0.72rem;color:#34d399;
+}
+.status-dot{width:6px;height:6px;background:#34d399;border-radius:50%;animation:pulse-dot 2s ease-in-out infinite}
+@keyframes pulse-dot{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(52,211,153,0.4)}50%{opacity:0.8;box-shadow:0 0 0 4px rgba(52,211,153,0)}}
+.nav-hamburger{display:none;flex-direction:column;gap:5px;padding:4px;cursor:pointer}
+.nav-hamburger span{width:22px;height:2px;background:var(--text2);border-radius:2px;transition:all 0.3s}
+
+/* ===================== HERO ===================== */
+#hero{
+  min-height:100vh;position:relative;overflow:hidden;
+  display:flex;align-items:center;
+  padding:7rem 0 4rem;
+}
+/* Grid bg */
+.hero-grid{
+  position:absolute;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(0,200,255,0.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,200,255,0.04) 1px,transparent 1px);
+  background-size:70px 70px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black,transparent);
+}
+/* Orbs */
+.orb{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none}
+.orb-1{width:700px;height:700px;background:rgba(0,200,255,0.07);top:-200px;right:-150px;animation:drift1 12s ease-in-out infinite}
+.orb-2{width:500px;height:500px;background:rgba(124,58,237,0.08);bottom:-100px;left:-100px;animation:drift2 14s ease-in-out infinite}
+.orb-3{width:350px;height:350px;background:rgba(16,185,129,0.05);top:40%;left:40%;animation:drift3 10s ease-in-out infinite}
+@keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-30px,20px) scale(1.08)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(20px,-30px) scale(1.05)}}
+@keyframes drift3{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.15)}}
+/* Scan line */
+.scan-line{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--neon),transparent);opacity:0.15;animation:scan 6s linear infinite}
+@keyframes scan{0%{top:0}100%{top:100%}}
+/* Particles */
+#particles-canvas{position:absolute;inset:0;z-index:0;opacity:0.6}
+
+.hero-inner{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:0 2rem;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(0,200,255,0.08);border:1px solid rgba(0,200,255,0.25);
+  border-radius:30px;padding:7px 18px;font-family:var(--mono);font-size:0.75rem;
+  color:var(--neon);margin-bottom:2rem;letter-spacing:0.5px;
+}
+.badge-ping{width:8px;height:8px;background:var(--neon4);border-radius:50%;animation:pulse-dot 1.5s ease-in-out infinite}
+.hero h1{font-size:clamp(2.8rem,5vw,4.5rem);font-weight:800;letter-spacing:-2.5px;line-height:1.02;margin-bottom:1.5rem}
+.hero-desc{font-size:1.1rem;color:var(--text2);line-height:1.75;margin-bottom:2.5rem;max-width:480px}
+.hero-btns{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:3.5rem}
+.btn-glow{
+  background:linear-gradient(135deg,var(--neon),var(--neon2));
+  border:none;color:#fff;padding:14px 30px;border-radius:var(--r12);
+  font-size:0.95rem;font-weight:700;font-family:var(--font);
+  transition:all 0.3s;box-shadow:0 0 30px rgba(0,200,255,0.35),0 4px 20px rgba(0,0,0,0.4);
+  letter-spacing:-0.3px;position:relative;overflow:hidden;
+}
+.btn-glow::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);transition:left 0.5s}
+.btn-glow:hover::before{left:100%}
+.btn-glow:hover{transform:translateY(-3px);box-shadow:0 0 50px rgba(0,200,255,0.6),0 8px 30px rgba(0,0,0,0.5)}
+.btn-outline{
+  background:rgba(255,255,255,0.04);border:1px solid var(--border2);
+  color:var(--text);padding:14px 30px;border-radius:var(--r12);
+  font-size:0.95rem;font-weight:600;font-family:var(--font);
+  transition:all 0.3s;backdrop-filter:blur(10px);
+}
+.btn-outline:hover{background:rgba(0,200,255,0.08);border-color:var(--neon);color:var(--neon);transform:translateY(-3px);box-shadow:0 0 30px rgba(0,200,255,0.15)}
+.hero-stats{display:flex;gap:2.5rem;flex-wrap:wrap}
+.hero-stat-val{font-size:1.8rem;font-weight:800;font-family:var(--mono);line-height:1}
+.hero-stat-label{font-size:0.78rem;color:var(--text3);margin-top:4px;letter-spacing:0.5px;text-transform:uppercase}
+.hero-stat-divider{width:1px;background:var(--border);align-self:stretch}
+
+/* Right panel - live feed */
+.hero-panel{
+  background:rgba(7,20,40,0.8);border:1px solid var(--border2);
+  border-radius:var(--r24);padding:1.5rem;backdrop-filter:blur(20px);
+  box-shadow:0 0 60px rgba(0,200,255,0.08),inset 0 1px 0 rgba(255,255,255,0.05);
+  position:relative;overflow:hidden;
+}
+.hero-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--neon),var(--neon2),transparent)}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.panel-title{font-family:var(--mono);font-size:0.78rem;color:var(--neon);letter-spacing:1px}
+.panel-live{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:0.7rem;color:var(--neon4)}
+.panel-live span{width:6px;height:6px;background:var(--neon4);border-radius:50%;animation:pulse-dot 1s infinite}
+.feed-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;
+  border-radius:var(--r8);margin-bottom:6px;transition:all 0.2s;
+  border:1px solid transparent;
+}
+.feed-item:hover{background:var(--surface2);border-color:var(--border)}
+.feed-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.feed-dot.safe{background:#34d399;box-shadow:0 0 8px rgba(52,211,153,0.5)}
+.feed-dot.fraud{background:#f87171;box-shadow:0 0 8px rgba(248,113,113,0.8);animation:blink-fraud 0.8s ease-in-out infinite}
+.feed-dot.review{background:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,0.5)}
+@keyframes blink-fraud{0%,100%{opacity:1}50%{opacity:0.4}}
+.feed-id{font-family:var(--mono);font-size:0.78rem;color:var(--text2);flex:1}
+.feed-amt{font-family:var(--mono);font-size:0.82rem;font-weight:600}
+.feed-badge{font-size:0.68rem;padding:3px 8px;border-radius:10px;font-family:var(--mono);font-weight:600}
+.feed-badge.safe{background:rgba(52,211,153,0.12);color:#34d399;border:1px solid rgba(52,211,153,0.25)}
+.feed-badge.fraud{background:rgba(248,113,113,0.12);color:#f87171;border:1px solid rgba(248,113,113,0.25)}
+.feed-badge.review{background:rgba(251,191,36,0.12);color:#fbbf24;border:1px solid rgba(251,191,36,0.25)}
+.feed-time{font-family:var(--mono);font-size:0.68rem;color:var(--text3)}
+.panel-footer{margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.pf-stat{text-align:center}
+.pf-val{font-size:1.2rem;font-weight:800;font-family:var(--mono);color:var(--neon)}
+.pf-label{font-size:0.68rem;color:var(--text3);font-family:var(--mono)}
+
+/* ===================== SECTION BASE ===================== */
+.section{padding:6rem 0}
+.section-inner{max-width:1280px;margin:0 auto;padding:0 2rem}
+.section-tag{
+  display:inline-block;background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.35);
+  color:#a78bfa;padding:5px 14px;border-radius:20px;font-size:0.72rem;
+  font-family:var(--mono);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:1rem;
+}
+.section h2{font-size:clamp(2rem,4vw,2.8rem);font-weight:800;letter-spacing:-1.5px;margin-bottom:0.75rem}
+.section-sub{color:var(--text2);font-size:1rem;max-width:520px;margin:0 auto}
+.section-header{text-align:center;margin-bottom:3.5rem}
+
+/* ===================== GLASS CARD ===================== */
+.glass{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r16);
+  backdrop-filter:blur(20px);position:relative;overflow:hidden;
+  transition:all 0.35s cubic-bezier(0.23,1,0.32,1);
+}
+.glass::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,200,255,0.03),transparent 60%);
+  pointer-events:none;border-radius:inherit;
+}
+.glass:hover{border-color:var(--border2);transform:translateY(-5px);box-shadow:0 24px 70px rgba(0,0,0,0.5),0 0 0 1px rgba(0,200,255,0.08),0 0 40px rgba(0,200,255,0.07)}
+
+/* ===================== DASHBOARD METRICS ===================== */
+.metrics-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1.25rem}
+.metric-card{padding:1.5rem;border-radius:var(--r16)}
+.metric-icon-wrap{
+  width:48px;height:48px;border-radius:var(--r12);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;margin-bottom:1.25rem;
+  position:relative;
+}
+.metric-icon-wrap::after{content:'';position:absolute;inset:0;border-radius:inherit;border:1px solid rgba(255,255,255,0.1)}
+.metric-tag{font-family:var(--mono);font-size:0.68rem;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.metric-val{font-size:2rem;font-weight:800;font-family:var(--mono);line-height:1;margin-bottom:0.75rem}
+.metric-progress{height:3px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;margin-bottom:0.75rem}
+.metric-bar-fill{height:100%;border-radius:2px;transition:width 2s cubic-bezier(0.23,1,0.32,1)}
+.metric-delta{font-size:0.75rem;color:var(--neon4);display:flex;align-items:center;gap:4px}
+
+/* ===================== CHARTS SECTION ===================== */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
+.chart-card{padding:1.5rem;border-radius:var(--r16)}
+.chart-head{margin-bottom:1.5rem}
+.chart-title{font-size:1rem;font-weight:700;margin-bottom:4px}
+.chart-subtitle{font-size:0.8rem;color:var(--text2)}
+.chart-wrap{position:relative}
+.chart-legend{display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:1rem;font-size:0.78rem;color:var(--text2)}
+.legend-item{display:flex;align-items:center;gap:6px}
+.legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* ===================== TRANSACTION EXPLORER ===================== */
+.explorer-controls{display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center}
+.search-wrap{position:relative;flex:1;min-width:240px}
+.search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:1rem;pointer-events:none}
+.search-input{
+  width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r12);padding:11px 16px 11px 42px;
+  color:var(--text);font-family:var(--font);font-size:0.9rem;outline:none;
+  transition:all 0.2s;
+}
+.search-input::placeholder{color:var(--text3)}
+.search-input:focus{border-color:var(--neon);box-shadow:0 0 0 3px rgba(0,200,255,0.1)}
+.filters{display:flex;gap:0.5rem;flex-wrap:wrap}
+.filter-pill{
+  background:var(--surface);border:1px solid var(--border);color:var(--text2);
+  padding:8px 16px;border-radius:20px;font-size:0.8rem;font-family:var(--mono);
+  cursor:pointer;transition:all 0.2s;
+}
+.filter-pill.active,.filter-pill:hover{border-color:var(--neon);color:var(--neon);background:rgba(0,200,255,0.08)}
+.filter-pill.active{box-shadow:0 0 15px rgba(0,200,255,0.15)}
+.table-wrap{overflow-x:auto;margin-bottom:1.5rem}
+table{width:100%;border-collapse:collapse;min-width:700px}
+thead tr{border-bottom:1px solid var(--border)}
+th{
+  font-family:var(--mono);font-size:0.72rem;color:var(--text3);
+  text-align:left;padding:12px 16px;letter-spacing:0.8px;text-transform:uppercase;
+  white-space:nowrap;
+}
+tbody tr{border-bottom:1px solid rgba(255,255,255,0.03);transition:background 0.15s}
+tbody tr:hover{background:rgba(0,200,255,0.03)}
+td{padding:13px 16px;font-size:0.875rem;vertical-align:middle}
+.tx-id{font-family:var(--mono);font-size:0.78rem;color:var(--text2)}
+.tx-merchant{font-weight:500}
+.tx-amount{font-family:var(--mono);font-weight:700;font-size:0.92rem}
+.tx-prob{font-family:var(--mono);font-size:0.82rem;font-weight:600}
+.status-badge{padding:4px 10px;border-radius:20px;font-size:0.7rem;font-weight:700;font-family:var(--mono);white-space:nowrap}
+.s-safe{background:rgba(52,211,153,0.12);color:#34d399;border:1px solid rgba(52,211,153,0.2)}
+.s-fraud{background:rgba(248,113,113,0.12);color:#f87171;border:1px solid rgba(248,113,113,0.25)}
+.s-review{background:rgba(251,191,36,0.12);color:#fbbf24;border:1px solid rgba(251,191,36,0.2)}
+.risk-wrap{display:flex;align-items:center;gap:10px}
+.risk-bar{width:64px;height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;flex-shrink:0}
+.risk-fill-inner{height:100%;border-radius:3px}
+.risk-num{font-family:var(--mono);font-size:0.78rem;font-weight:600}
+.pagination{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.page-info{font-family:var(--mono);font-size:0.8rem;color:var(--text2)}
+.page-btns{display:flex;gap:0.5rem}
+.page-btn{
+  width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface);border:1px solid var(--border);color:var(--text2);
+  border-radius:8px;font-family:var(--mono);font-size:0.82rem;cursor:pointer;transition:all 0.2s;
+}
+.page-btn.active,.page-btn:hover{border-color:var(--neon);color:var(--neon);background:rgba(0,200,255,0.08)}
+
+/* ===================== PREDICTION ===================== */
+.predict-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start}
+.dropzone{
+  border:2px dashed var(--border2);border-radius:var(--r20);
+  padding:3rem 2rem;text-align:center;cursor:pointer;transition:all 0.3s;
+  background:rgba(0,200,255,0.015);position:relative;overflow:hidden;
+}
+.dropzone::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,200,255,0.04),transparent 70%);pointer-events:none}
+.dropzone:hover,.dropzone.active{
+  border-color:var(--neon);background:rgba(0,200,255,0.05);
+  box-shadow:0 0 40px rgba(0,200,255,0.12),inset 0 0 40px rgba(0,200,255,0.03);
+}
+.drop-icon-wrap{width:72px;height:72px;margin:0 auto 1.5rem;background:rgba(0,200,255,0.1);border:1px solid var(--border2);border-radius:var(--r16);display:flex;align-items:center;justify-content:center;font-size:2rem;transition:transform 0.3s}
+.dropzone:hover .drop-icon-wrap{transform:scale(1.1)}
+.drop-title{font-size:1.1rem;font-weight:700;margin-bottom:0.5rem}
+.drop-sub{font-size:0.85rem;color:var(--text2);margin-bottom:1.5rem}
+.drop-formats{display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap}
+.drop-format{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 10px;font-family:var(--mono);font-size:0.72rem;color:var(--text3)}
+.loading-state{margin-top:1.5rem}
+.loading-label{font-family:var(--mono);font-size:0.78rem;color:var(--neon);margin-bottom:8px;display:flex;justify-content:space-between}
+.loading-track{height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden}
+.loading-fill{height:100%;width:0%;border-radius:2px;background:linear-gradient(90deg,var(--neon2),var(--neon));transition:width 0.3s;position:relative}
+.loading-fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:30px;background:rgba(255,255,255,0.4);filter:blur(4px)}
+.predict-actions{display:flex;gap:1rem;margin-top:1.5rem}
+.predict-actions button{flex:1;padding:12px;border-radius:var(--r12);font-size:0.9rem;font-weight:600;font-family:var(--font);transition:all 0.3s}
+
+/* Prediction results panel */
+.results-panel{padding:1.5rem;border-radius:var(--r16)}
+.results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.results-title{font-family:var(--mono);font-size:0.78rem;color:var(--neon);letter-spacing:1px}
+.results-count{font-family:var(--mono);font-size:0.72rem;color:var(--text2)}
+.prob-item{margin-bottom:1rem}
+.prob-row{display:flex;align-items:center;gap:12px;margin-bottom:5px}
+.prob-id{font-family:var(--mono);font-size:0.78rem;color:var(--text2);flex:1}
+.prob-pct{font-family:var(--mono);font-size:0.82rem;font-weight:700;min-width:44px;text-align:right}
+.prob-track{height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden}
+.prob-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(0.23,1,0.32,1)}
+.prob-verdict{font-size:0.7rem;font-family:var(--mono);margin-top:3px}
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--text3)}
+.empty-icon{font-size:3rem;margin-bottom:1rem;opacity:0.5}
+.empty-text{font-size:0.9rem}
+
+/* ===================== SHAP ===================== */
+.shap-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem}
+.shap-chart-card{padding:1.5rem;border-radius:var(--r16)}
+.shap-label{font-family:var(--mono);font-size:0.7rem;color:var(--neon);letter-spacing:1px;text-transform:uppercase;margin-bottom:1.25rem}
+.shap-legend{display:flex;gap:1.5rem;margin-bottom:1.25rem}
+.shap-legend-item{display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--text2)}
+.shap-legend-sq{width:10px;height:10px;border-radius:2px}
+.shap-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.shap-row:last-child{border-bottom:none}
+.shap-feat{font-family:var(--mono);font-size:0.78rem;color:var(--text2);width:140px;flex-shrink:0}
+.shap-bars{flex:1;display:flex;align-items:center;position:relative;height:12px}
+.shap-mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,0.12)}
+.shap-bar-pos{position:absolute;left:50%;height:10px;border-radius:0 3px 3px 0;top:1px}
+.shap-bar-neg{position:absolute;right:50%;height:10px;border-radius:3px 0 0 3px;top:1px}
+.shap-val{font-family:var(--mono);font-size:0.75rem;min-width:44px;text-align:right}
+
+.insights-stack{display:flex;flex-direction:column;gap:1rem}
+.insight-block{
+  background:linear-gradient(135deg,rgba(0,200,255,0.04),rgba(124,58,237,0.04));
+  border:1px solid var(--border);border-radius:var(--r12);padding:1.25rem;
+  transition:all 0.2s;
+}
+.insight-block:hover{border-color:var(--border2)}
+.insight-tag{font-family:var(--mono);font-size:0.68rem;color:var(--neon);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.insight-tag-dot{width:5px;height:5px;background:var(--neon);border-radius:50%}
+.insight-body{font-size:0.875rem;color:var(--text2);line-height:1.6}
+.verdict-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(248,113,113,0.15);border:1px solid rgba(248,113,113,0.3);
+  color:#f87171;border-radius:6px;padding:4px 10px;
+  font-family:var(--mono);font-size:0.72rem;font-weight:600;margin-top:0.75rem;
+}
+
+/* ===================== FEATURES ===================== */
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem}
+.feature-card{padding:2rem;border-radius:var(--r16)}
+.feature-icon-ring{
+  width:56px;height:56px;border-radius:var(--r12);margin-bottom:1.5rem;
+  display:flex;align-items:center;justify-content:center;font-size:1.6rem;
+  position:relative;
+}
+.feature-icon-ring::before{
+  content:'';position:absolute;inset:-1px;border-radius:inherit;
+  background:linear-gradient(135deg,var(--neon),var(--neon2));
+  z-index:-1;opacity:0.5;
+}
+.feature-title{font-size:1.05rem;font-weight:700;margin-bottom:0.75rem}
+.feature-desc{font-size:0.875rem;color:var(--text2);line-height:1.7}
+.feature-tag{
+  display:inline-block;margin-top:1rem;font-family:var(--mono);font-size:0.68rem;
+  color:var(--neon3);padding:3px 10px;background:rgba(6,182,212,0.1);
+  border:1px solid rgba(6,182,212,0.25);border-radius:10px;
+}
+
+/* ===================== FOOTER ===================== */
+footer{
+  background:var(--bg2);border-top:1px solid var(--border);
+  padding:3rem 0;margin-top:2rem;
+}
+.footer-inner{max-width:1280px;margin:0 auto;padding:0 2rem}
+.footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;margin-bottom:3rem}
+.footer-brand p{color:var(--text2);font-size:0.875rem;line-height:1.7;margin:1rem 0 1.5rem;max-width:280px}
+.footer-socials{display:flex;gap:0.75rem}
+.social-link{
+  width:36px;height:36px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:0.9rem;transition:all 0.2s;
+}
+.social-link:hover{border-color:var(--neon);background:rgba(0,200,255,0.1);color:var(--neon);transform:translateY(-2px)}
+.footer-col h4{font-size:0.8rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:1rem;font-family:var(--mono)}
+.footer-col ul{list-style:none;display:flex;flex-direction:column;gap:0.6rem}
+.footer-col ul li a{font-size:0.875rem;color:var(--text2);transition:color 0.2s}
+.footer-col ul li a:hover{color:var(--neon)}
+.footer-bottom{border-top:1px solid var(--border);padding-top:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.footer-copy{font-family:var(--mono);font-size:0.75rem;color:var(--text3)}
+.footer-badges{display:flex;gap:0.5rem}
+.footer-badge{
+  font-family:var(--mono);font-size:0.68rem;padding:3px 10px;border-radius:10px;
+  border:1px solid var(--border);color:var(--text3);
+}
+
+/* ===================== SCROLL REVEAL ===================== */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity 0.7s ease,transform 0.7s cubic-bezier(0.23,1,0.32,1)}
+.reveal.visible{opacity:1;transform:none}
+.reveal-d1{transition-delay:0.1s}
+.reveal-d2{transition-delay:0.2s}
+.reveal-d3{transition-delay:0.3s}
+.reveal-d4{transition-delay:0.4s}
+.reveal-d5{transition-delay:0.5s}
+
+/* ===================== RESPONSIVE ===================== */
+@media(max-width:1024px){
+  .metrics-grid{grid-template-columns:repeat(3,1fr)}
+  .features-grid{grid-template-columns:repeat(2,1fr)}
+  .footer-top{grid-template-columns:1fr 1fr;gap:2rem}
+}
+@media(max-width:900px){
+  .hero-inner{grid-template-columns:1fr}
+  .hero-panel{display:none}
+  .charts-row{grid-template-columns:1fr}
+  .predict-grid{grid-template-columns:1fr}
+  .shap-grid{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .nav-links{display:none}
+  .nav-hamburger{display:flex}
+  .metrics-grid{grid-template-columns:repeat(2,1fr)}
+  .features-grid{grid-template-columns:1fr}
+  .footer-top{grid-template-columns:1fr}
+  .hero h1{font-size:2.4rem}
+  .hero-stats{gap:1.5rem}
+}
+@media(max-width:480px){
+  .metrics-grid{grid-template-columns:1fr}
+  .hero-stats{flex-direction:column;gap:1rem}
+  .hero-stat-divider{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ========== NAVBAR ========== -->
+<nav id="navbar">
+  <div class="nav-inner">
+    <a href="#hero" class="nav-logo">
+      <div class="logo-shield">🛡</div>
+      <span class="logo-text">Sentinel <span>AI</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#analytics">Analytics</a>
+      <a href="#explorer">Explorer</a>
+      <a href="#predict">Predict</a>
+      <a href="#explainability">Explainability</a>
+      <a href="#features">Features</a>
+    </div>
+    <div class="nav-status">
+      <span class="status-dot"></span>
+      LIVE · 2.4M TXN/DAY
+    </div>
+    <div class="nav-hamburger" id="hamburger">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+
+<!-- ========== HERO ========== -->
+<section id="hero">
+  <div class="hero-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="scan-line"></div>
+  <canvas id="particles-canvas"></canvas>
+
+  <div class="hero-inner">
+    <div class="hero-left">
+      <div class="hero-badge">
+        <span class="badge-ping"></span>
+        AI THREAT INTELLIGENCE · v4.2.1 ACTIVE
+      </div>
+      <h1>
+        <span class="gradient-text">AI-Powered</span><br>
+        Fraud Detection<br>
+        <span style="color:var(--text2);font-weight:400;font-size:0.6em;letter-spacing:-1px;display:block;margin-top:0.25em">Platform</span>
+      </h1>
+      <p class="hero-desc">
+        Leveraging advanced Machine Learning ensembles and Explainable AI to detect, analyze, and prevent fraudulent transactions in real-time — with 98.7% accuracy and sub-12ms inference latency.
+      </p>
+      <div class="hero-btns">
+        <button class="btn-glow" onclick="document.getElementById('dashboard').scrollIntoView({behavior:'smooth'})">
+          🚀 Launch Dashboard
+        </button>
+        <button class="btn-outline" onclick="document.getElementById('predict').scrollIntoView({behavior:'smooth'})">
+          📤 Upload Transactions
+        </button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-val gradient-text2" id="stat1">0M+</div>
+          <div class="hero-stat-label">Transactions Analyzed</div>
+        </div>
+        <div class="hero-stat-divider"></div>
+        <div class="hero-stat">
+          <div class="hero-stat-val gradient-text2" id="stat2">$0M</div>
+          <div class="hero-stat-label">Fraud Prevented</div>
+        </div>
+        <div class="hero-stat-divider"></div>
+        <div class="hero-stat">
+          <div class="hero-stat-val gradient-text2" id="stat3">0%</div>
+          <div class="hero-stat-label">Detection Accuracy</div>
+        </div>
+        <div class="hero-stat-divider"></div>
+        <div class="hero-stat">
+          <div class="hero-stat-val gradient-text2">&lt;12ms</div>
+          <div class="hero-stat-label">Inference Latency</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Feed Panel -->
+    <div class="hero-right">
+      <div class="hero-panel glass">
+        <div class="panel-header">
+          <span class="panel-title">LIVE TRANSACTION FEED</span>
+          <span class="panel-live"><span></span> REAL-TIME</span>
+        </div>
+        <div id="live-feed">
+          <!-- populated by JS -->
+        </div>
+        <div class="panel-footer">
+          <div class="pf-stat">
+            <div class="pf-val" id="pf-total">0</div>
+            <div class="pf-label">TOTAL TODAY</div>
+          </div>
+          <div class="pf-stat">
+            <div class="pf-val" style="color:#f87171" id="pf-fraud">0</div>
+            <div class="pf-label">FLAGGED</div>
+          </div>
+          <div class="pf-stat">
+            <div class="pf-val" style="color:#fbbf24" id="pf-val">$0K</div>
+            <div class="pf-label">AT RISK</div>
+          </div>
+          <div class="pf-stat">
+            <div class="pf-val">98.7%</div>
+            <div class="pf-label">ACCURACY</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- ========== DASHBOARD METRICS ========== -->
+<section id="dashboard" class="section">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag reveal">SYSTEM METRICS</div>
+      <h2 class="reveal reveal-d1">Model Performance <span class="gradient-text">Overview</span></h2>
+      <p class="section-sub reveal reveal-d2">Real-time ML metrics across all deployed fraud detection models in production</p>
+    </div>
+    <div class="metrics-grid">
+      <div class="glass metric-card reveal">
+        <div class="metric-icon-wrap" style="background:rgba(0,200,255,0.1)">🎯</div>
+        <div class="metric-tag">ACCURACY</div>
+        <div class="metric-val gradient-text2"><span class="counter" data-val="98.7">0</span>%</div>
+        <div class="metric-progress"><div class="metric-bar-fill" style="background:linear-gradient(90deg,var(--neon2),var(--neon));width:0%" data-w="98.7%"></div></div>
+        <div class="metric-delta">↑ +0.3% this week</div>
+      </div>
+      <div class="glass metric-card reveal reveal-d1">
+        <div class="metric-icon-wrap" style="background:rgba(124,58,237,0.1)">🔬</div>
+        <div class="metric-tag">PRECISION</div>
+        <div class="metric-val" style="color:#a78bfa"><span class="counter" data-val="97.3">0</span>%</div>
+        <div class="metric-progress"><div class="metric-bar-fill" style="background:linear-gradient(90deg,#7c3aed,#a78bfa);width:0%" data-w="97.3%"></div></div>
+        <div class="metric-delta">↑ +0.1% this week</div>
+      </div>
+      <div class="glass metric-card reveal reveal-d2">
+        <div class="metric-icon-wrap" style="background:rgba(16,185,129,0.1)">📡</div>
+        <div class="metric-tag">RECALL</div>
+        <div class="metric-val" style="color:#34d399"><span class="counter" data-val="96.1">0</span>%</div>
+        <div class="metric-progress"><div class="metric-bar-fill" style="background:linear-gradient(90deg,#059669,#34d399);width:0%" data-w="96.1%"></div></div>
+        <div class="metric-delta">↑ +0.5% this week</div>
+      </div>
+      <div class="glass metric-card reveal reveal-d3">
+        <div class="metric-icon-wrap" style="background:rgba(245,158,11,0.1)">⚡</div>
+        <div class="metric-tag">F1 SCORE</div>
+        <div class="metric-val" style="color:#fbbf24"><span class="counter" data-val="96.7">0</span>%</div>
+        <div class="metric-progress"><div class="metric-bar-fill" style="background:linear-gradient(90deg,#b45309,#fbbf24);width:0%" data-w="96.7%"></div></div>
+        <div class="metric-delta">↑ +0.2% this week</div>
+      </div>
+      <div class="glass metric-card reveal reveal-d4">
+        <div class="metric-icon-wrap" style="background:rgba(6,182,212,0.1)">🛡️</div>
+        <div class="metric-tag">ROC AUC</div>
+        <div class="metric-val" style="color:#22d3ee"><span class="counter" data-val="99.2">0</span>%</div>
+        <div class="metric-progress"><div class="metric-bar-fill" style="background:linear-gradient(90deg,#0891b2,#22d3ee);width:0%" data-w="99.2%"></div></div>
+        <div class="metric-delta">↑ +0.1% this week</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- ========== ANALYTICS CHARTS ========== -->
+<section id="analytics" class="section">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag reveal">FRAUD ANALYTICS</div>
+      <h2 class="reveal reveal-d1">Deep Threat <span class="gradient-text">Intelligence</span></h2>
+      <p class="section-sub reveal reveal-d2">Multi-dimensional fraud pattern analysis across all transaction vectors</p>
+    </div>
+    <div class="charts-row">
+      <div class="glass chart-card reveal">
+        <div class="chart-head">
+          <div class="chart-title">Transaction Distribution</div>
+          <div class="chart-subtitle">Fraud vs. legitimate volume breakdown</div>
+        </div>
+        <div class="chart-wrap" style="height:260px;position:relative">
+          <canvas id="pieChart" role="img" aria-label="Pie chart showing 88% legitimate and 12% fraudulent transactions"></canvas>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#00c8ff"></div>Legitimate — 88%</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>Fraudulent — 12%</div>
+        </div>
+      </div>
+      <div class="glass chart-card reveal reveal-d1">
+        <div class="chart-head">
+          <div class="chart-title">Top Fraud Indicators</div>
+          <div class="chart-subtitle">Feature importance from XGBoost ensemble</div>
+        </div>
+        <div class="chart-wrap" style="height:280px;position:relative">
+          <canvas id="barChart" role="img" aria-label="Bar chart of top fraud features by importance score"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="glass chart-card reveal">
+      <div class="chart-head">
+        <div class="chart-title">Transaction Activity — Last 24 Hours</div>
+        <div class="chart-subtitle">Normal vs fraudulent volume over time with anomaly detection overlay</div>
+      </div>
+      <div class="chart-wrap" style="height:240px;position:relative">
+        <canvas id="areaChart" role="img" aria-label="Area chart showing transaction activity over 24 hours"></canvas>
+      </div>
+      <div class="chart-legend" style="margin-top:1rem">
+        <div class="legend-item"><div class="legend-dot" style="background:#00c8ff;border-radius:50%"></div>Normal Transactions</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ef4444;border-radius:50%"></div>Fraud Detections</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- ========== TRANSACTION EXPLORER ========== -->
+<section id="explorer" class="section">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag reveal">TRANSACTION EXPLORER</div>
+      <h2 class="reveal reveal-d1">Live Transaction <span class="gradient-text">Intelligence</span></h2>
+      <p class="section-sub reveal reveal-d2">Search, filter, and investigate suspicious transactions in real-time</p>
+    </div>
+    <div class="glass" style="padding:1.75rem;border-radius:var(--r20)">
+      <div class="explorer-controls">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="txSearch" type="text" placeholder="Search transaction ID, merchant, amount..." oninput="filterTable()"/>
+        </div>
+        <div class="filters">
+          <button class="filter-pill active" onclick="setFilter('ALL',this)">ALL</button>
+          <button class="filter-pill" onclick="setFilter('SAFE',this)">✓ SAFE</button>
+          <button class="filter-pill" onclick="setFilter('REVIEW',this)">⚠ REVIEW</button>
+          <button class="filter-pill" onclick="setFilter('FRAUD',this)">🚨 FRAUD</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="txTable">
+          <thead>
+            <tr>
+              <th>Transaction ID</th>
+              <th>Merchant</th>
+              <th>Amount</th>
+              <th>Fraud Probability</th>
+              <th>Status</th>
+              <th>Risk Score</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <div class="page-info" id="pageInfo">Showing 1–5 of 12 transactions</div>
+        <div class="page-btns" id="pageBtns"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- ========== AI PREDICTION ========== -->
+<section id="predict" class="section">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag reveal">AI PREDICTION ENGINE</div>
+      <h2 class="reveal reveal-d1">Instant Fraud <span class="gradient-text">Prediction</span></h2>
+      <p class="section-sub reveal reveal-d2">Upload transaction CSV and get AI-powered fraud probabilities in seconds</p>
+    </div>
+    <div class="predict-grid">
+      <div class="reveal">
+        <div class="dropzone" id="dropzone" onclick="simulateUpload()" ondragover="event.preventDefault();this.classList.add('active')" ondragleave="this.classList.remove('active')" ondrop="event.preventDefault();this.classList.remove('active');simulateUpload()">
+          <div class="drop-icon-wrap" id="dropIcon">📁</div>
+          <div class="drop-title" id="dropTitle">Drop Your CSV File Here</div>
+          <div class="drop-sub" id="dropSub">or click to browse from your computer</div>
+          <div class="drop-formats">
+            <span class="drop-format">.CSV</span>
+            <span class="drop-format">.XLSX</span>
+            <span class="drop-format">.JSON</span>
+          </div>
+        </div>
+        <div class="loading-state" id="loadingState" style="display:none">
+          <div class="loading-label">
+            <span id="loadingText">Initializing ML pipeline...</span>
+            <span id="loadingPct">0%</span>
+          </div>
+          <div class="loading-track"><div class="loading-fill" id="loadingBar"></div></div>
+        </div>
+        <div class="predict-actions" id="predictActions">
+          <button class="btn-glow" onclick="simulateUpload()">⚡ Run Prediction</button>
+          <button class="btn-outline" id="downloadBtn" style="display:none" onclick="alert('Downloading results...')">📥 Download CSV</button>
+        </div>
+      </div>
+      <div class="glass results-panel reveal reveal-d1">
+        <div class="results-header">
+          <span class="results-title">PREDICTION RESULTS</span>
+          <span class="results-count" id="resultCount">—</span>
+        </div>
+        <div id="resultsBody">
+          <div class="empty-state">
+            <div class="empty-icon">🤖</div>
+            <div class="empty-text">Upload a CSV to see fraud probability scores for each transaction</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- ========== SHAP EXPLAINABILITY ========== -->
+<section id="explainability" class="section">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag reveal">EXPLAINABLE AI</div>
+      <h2 class="reveal reveal-d1">SHAP Model <span class="gradient-text">Explainability</span></h2>
+      <p class="section-sub reveal reveal-d2">Understand exactly why the model flagged each transaction — no black boxes</p>
+    </div>
+    <div class="shap-grid">
+      <div class="glass shap-chart-card reveal">
+        <div class="shap-label">SHAP FEATURE CONTRIBUTIONS</div>
+        <div class="shap-legend">
+          <div class="shap-legend-item"><div class="shap-legend-sq" style="background:#ef4444"></div>Increases fraud risk</div>
+          <div class="shap-legend-item"><div class="shap-legend-sq" style="background:#00c8ff"></div>Decreases fraud risk</div>
+        </div>
+        <div id="shapRows"></div>
+        <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border)">
+          <div class="chart-wrap" style="height:200px;position:relative">
+            <canvas id="shapChart" role="img" aria-label="SHAP feature importance horizontal bar chart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="insights-stack reveal reveal-d1" id="insightsPanel"></div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- ========== FEATURES ========== -->
+<section id="features" class="section">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag reveal">CAPABILITIES</div>
+      <h2 class="reveal reveal-d1">Built for <span class="gradient-text">Enterprise Security</span></h2>
+      <p class="section-sub reveal reveal-d2">Every component engineered for mission-critical financial fraud detection at scale</p>
+    </div>
+    <div class="features-grid">
+      <div class="glass feature-card reveal">
+        <div class="feature-icon-ring" style="background:rgba(0,200,255,0.08)">🧠</div>
+        <div class="feature-title">Machine Learning Ensemble</div>
+        <div class="feature-desc">XGBoost, LightGBM, and Deep Neural Networks trained on 50M+ labeled transactions. Continuous online learning adapts to emerging fraud patterns without retraining.</div>
+        <div class="feature-tag">5 MODEL ENSEMBLE</div>
+      </div>
+      <div class="glass feature-card reveal reveal-d1">
+        <div class="feature-icon-ring" style="background:rgba(245,158,11,0.08)">⚡</div>
+        <div class="feature-title">Real-Time Detection</div>
+        <div class="feature-desc">Sub-12ms inference latency with edge-deployed models. Processes 100,000+ transactions per second without batching — every decision in the critical payment path.</div>
+        <div class="feature-tag">&lt;12ms LATENCY</div>
+      </div>
+      <div class="glass feature-card reveal reveal-d2">
+        <div class="feature-icon-ring" style="background:rgba(124,58,237,0.08)">🔍</div>
+        <div class="feature-title">Explainable AI (XAI)</div>
+        <div class="feature-desc">SHAP-powered explanations for every prediction. Compliance teams, risk officers, and investigators can understand exactly why any transaction was flagged.</div>
+        <div class="feature-tag">SHAP + LIME</div>
+      </div>
+      <div class="glass feature-card reveal reveal-d3">
+        <div class="feature-icon-ring" style="background:rgba(16,185,129,0.08)">📊</div>
+        <div class="feature-title">Fraud Risk Analysis</div>
+        <div class="feature-desc">Multi-dimensional risk scoring across behavioral, device, network, and transaction pattern vectors. Adaptive thresholds reduce false positives by 42% vs rule-based systems.</div>
+        <div class="feature-tag">97.3% PRECISION</div>
+      </div>
+      <div class="glass feature-card reveal reveal-d4">
+        <div class="feature-icon-ring" style="background:rgba(239,68,68,0.08)">🤖</div>
+        <div class="feature-title">Smart Prediction Engine</div>
+        <div class="feature-desc">Upload raw transaction CSV and receive fraud probabilities, risk scores, SHAP explanations, and investigator-ready summaries in seconds — no coding required.</div>
+        <div class="feature-tag">NO-CODE INTERFACE</div>
+      </div>
+      <div class="glass feature-card reveal reveal-d5">
+        <div class="feature-icon-ring" style="background:rgba(6,182,212,0.08)">🔐</div>
+        <div class="feature-title">Zero-Trust Architecture</div>
+        <div class="feature-desc">End-to-end AES-256 encryption, immutable audit logs, and SOC2 Type II compliance. All inference runs in isolated VPC environments — your data never leaves your perimeter.</div>
+        <div class="feature-tag">SOC2 TYPE II</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<!-- ========== FOOTER ========== -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="nav-logo" style="margin-bottom:0.5rem">
+          <div class="logo-shield">🛡</div>
+          <span class="logo-text">Sentinel <span>AI</span></span>
+        </div>
+        <p>AI-powered fraud detection for financial institutions, fintechs, and payment processors. Detect. Explain. Prevent.</p>
+        <div class="footer-socials">
+          <a class="social-link" href="#" title="GitHub">⌥</a>
+          <a class="social-link" href="#" title="LinkedIn">in</a>
+          <a class="social-link" href="#" title="Twitter">𝕏</a>
+          <a class="social-link" href="#" title="Email">✉</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#">Dashboard</a></li>
+          <li><a href="#">Transaction Explorer</a></li>
+          <li><a href="#">AI Prediction</a></li>
+          <li><a href="#">SHAP Explainability</a></li>
+          <li><a href="#">API Access</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <ul>
+          <li><a href="#">Documentation</a></li>
+          <li><a href="#">API Reference</a></li>
+          <li><a href="#">Model Cards</a></li>
+          <li><a href="#">GitHub</a></li>
+          <li><a href="#">Blog</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Security</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2026 Sentinel AI · All rights reserved · Built with XGBoost, PyTorch & ❤️</div>
+      <div class="footer-badges">
+        <span class="footer-badge">SOC2 TYPE II</span>
+        <span class="footer-badge">ISO 27001</span>
+        <span class="footer-badge">GDPR</span>
+        <span class="footer-badge">PCI DSS</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ========== JAVASCRIPT ========== -->
+<script>
+/* ---- PARTICLES ---- */
+(function(){
+  const canvas=document.getElementById('particles-canvas');
+  const ctx=canvas.getContext('2d');
+  let particles=[];
+  function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+  resize();window.addEventListener('resize',resize);
+  function createParticle(){
+    return{
+      x:Math.random()*canvas.width,
+      y:canvas.height+10,
+      vx:(Math.random()-0.5)*0.4,
+      vy:-(0.3+Math.random()*0.7),
+      size:Math.random()*1.5+0.5,
+      opacity:Math.random()*0.6+0.2,
+      color:Math.random()>0.5?'0,200,255':'124,58,237',
+    };
+  }
+  for(let i=0;i<60;i++){const p=createParticle();p.y=Math.random()*canvas.height;particles.push(p)}
+  function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach((p,i)=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.y<-10)particles[i]=createParticle();
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${p.color},${p.opacity})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+/* ---- LIVE FEED ---- */
+const liveFeedData=[
+  {id:'TXN-9821A',amount:'$4,299.00',status:'fraud',merchant:'Wire Transfer Ltd'},
+  {id:'TXN-4432B',amount:'$12.50',status:'safe',merchant:'Costa Coffee'},
+  {id:'TXN-7761C',amount:'$899.99',status:'review',merchant:'Electronics Palace'},
+  {id:'TXN-2219D',amount:'$55.20',status:'safe',merchant:'Whole Foods Market'},
+  {id:'TXN-5543E',amount:'$7,890.00',status:'fraud',merchant:'Crypto Exchange XY'},
+  {id:'TXN-8834F',amount:'$199.99',status:'safe',merchant:'Netflix Premium'},
+  {id:'TXN-3310G',amount:'$3,200.00',status:'review',merchant:'Luxury Jewels Co'},
+];
+let feedIdx=0;
+function renderFeed(){
+  const el=document.getElementById('live-feed');
+  const items=liveFeedData.slice(0,6);
+  el.innerHTML=items.map(t=>`
+    <div class="feed-item">
+      <div class="feed-dot ${t.status}"></div>
+      <div class="feed-id">${t.id}</div>
+      <div class="feed-amt" style="color:${t.status==='fraud'?'#f87171':t.status==='review'?'#fbbf24':'#e2e8f0'}">${t.amount}</div>
+      <span class="feed-badge ${t.status}">${t.status==='fraud'?'FRAUD':t.status==='review'?'REVIEW':'SAFE'}</span>
+      <div class="feed-time">Just now</div>
+    </div>
+  `).join('');
+}
+renderFeed();
+// Animate counters in panel footer
+let total=0,fraud=0,val=0;
+const counterInterval=setInterval(()=>{
+  total+=Math.floor(Math.random()*3+1);fraud+=Math.random()>0.7?1:0;val+=Math.floor(Math.random()*500);
+  document.getElementById('pf-total').textContent=total.toLocaleString();
+  document.getElementById('pf-fraud').textContent=fraud;
+  document.getElementById('pf-val').textContent='$'+(val/1000).toFixed(1)+'K';
+  if(total>2400000)clearInterval(counterInterval);
+},50);
+// Animate hero stats
+function animateVal(el,target,suffix,duration){
+  let start=0;const step=target/duration*16;
+  const t=setInterval(()=>{start=Math.min(start+step,target);el.textContent=start.toFixed(target%1?1:0)+suffix;if(start>=target)clearInterval(t);},16);
+}
+setTimeout(()=>{
+  animateVal(document.getElementById('stat1'),2.4,'M+',1500);
+  animateVal(document.getElementById('stat2'),18.7,'M',1500);
+  animateVal(document.getElementById('stat3'),98.7,'%',1500);
+},400);
+
+/* ---- SCROLL REVEAL ---- */
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');
+    // Trigger metric bar animations
+    e.target.querySelectorAll('.metric-bar-fill').forEach(b=>{b.style.width=b.dataset.w});
+    // Trigger counters
+    e.target.querySelectorAll('.counter').forEach(c=>{
+      if(!c.dataset.done){c.dataset.done=1;
+        animateVal(c,parseFloat(c.dataset.val),'',1200);
+      }
+    });
+  }});
+},{threshold:0.15});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+/* ---- CHARTS (Chart.js) ---- */
+Chart.defaults.color='#64748b';
+Chart.defaults.borderColor='rgba(255,255,255,0.06)';
+
+// Pie Chart
+new Chart(document.getElementById('pieChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Legitimate','Fraudulent'],
+    datasets:[{
+      data:[88,12],
+      backgroundColor:['rgba(0,200,255,0.75)','rgba(239,68,68,0.75)'],
+      borderColor:['#00c8ff','#ef4444'],
+      borderWidth:2,
+      hoverOffset:8,
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    cutout:'68%',
+    plugins:{
+      legend:{display:false},
+      tooltip:{
+        backgroundColor:'rgba(4,13,31,0.95)',
+        borderColor:'rgba(0,200,255,0.25)',borderWidth:1,
+        titleFont:{family:'JetBrains Mono',size:11},
+        bodyFont:{family:'JetBrains Mono',size:12},
+        padding:12,
+        callbacks:{label:ctx=>`  ${ctx.label}: ${ctx.parsed}%`}
+      }
+    }
+  }
+});
+
+// Bar Chart (horizontal)
+const featData=[
+  {label:'Transaction Amt',v:0.89},{label:'Merchant Category',v:0.76},
+  {label:'Location Delta',v:0.71},{label:'Time of Day',v:0.65},
+  {label:'Card Age (days)',v:0.58},{label:'Device Fingerprint',v:0.52},
+];
+new Chart(document.getElementById('barChart'),{
+  type:'bar',
+  data:{
+    labels:featData.map(f=>f.label),
+    datasets:[{
+      data:featData.map(f=>f.v),
+      backgroundColor:featData.map((_,i)=>`rgba(${i%2?'124,58,237':'0,200,255'},${0.5+i*0.05})`),
+      borderColor:featData.map((_,i)=>i%2?'#7c3aed':'#00c8ff'),
+      borderWidth:1,borderRadius:4,
+    }]
+  },
+  options:{
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{
+      backgroundColor:'rgba(4,13,31,0.95)',borderColor:'rgba(0,200,255,0.25)',borderWidth:1,
+      titleFont:{family:'JetBrains Mono',size:11},bodyFont:{family:'JetBrains Mono',size:12},padding:12,
+    }},
+    scales:{
+      x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'JetBrains Mono',size:11}},max:1},
+      y:{grid:{display:false},ticks:{color:'#94a3b8',font:{family:'JetBrains Mono',size:11}}}
+    }
+  }
+});
+
+// Area Chart
+const hours=['00:00','02:00','04:00','06:00','08:00','10:00','12:00','14:00','16:00','18:00','20:00','22:00','24:00'];
+const normalData=[340,280,120,200,890,1100,1240,1180,980,870,760,550,430];
+const fraudData=[12,8,28,15,18,22,34,40,22,31,41,28,19];
+new Chart(document.getElementById('areaChart'),{
+  type:'line',
+  data:{
+    labels:hours,
+    datasets:[
+      {label:'Normal',data:normalData,borderColor:'#00c8ff',backgroundColor:'rgba(0,200,255,0.08)',fill:true,tension:0.4,borderWidth:2,pointRadius:0,pointHoverRadius:4},
+      {label:'Fraud',data:fraudData,borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,0.12)',fill:true,tension:0.4,borderWidth:2,pointRadius:0,pointHoverRadius:4},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{
+      backgroundColor:'rgba(4,13,31,0.95)',borderColor:'rgba(0,200,255,0.25)',borderWidth:1,
+      titleFont:{family:'JetBrains Mono',size:11},bodyFont:{family:'JetBrains Mono',size:12},padding:12,mode:'index',intersect:false,
+    }},
+    scales:{
+      x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'JetBrains Mono',size:10},maxRotation:0}},
+      y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'JetBrains Mono',size:10}}}
+    },
+    interaction:{mode:'index',intersect:false},
+  }
+});
+
+/* ---- TRANSACTION TABLE ---- */
+const transactions=[
+  {id:'TXN-9821A',merchant:'Wire Transfer Ltd',amount:4299.00,prob:0.97,status:'FRAUD',risk:97,ts:'14:32:18'},
+  {id:'TXN-4432B',merchant:'Costa Coffee',amount:12.50,prob:0.02,status:'SAFE',risk:2,ts:'14:31:55'},
+  {id:'TXN-7761C',merchant:'Electronics Palace',amount:899.99,prob:0.61,status:'REVIEW',risk:61,ts:'14:31:22'},
+  {id:'TXN-2219D',merchant:'Whole Foods Market',amount:55.20,prob:0.04,status:'SAFE',risk:4,ts:'14:30:47'},
+  {id:'TXN-5543E',merchant:'Crypto Exchange XY',amount:7890.00,prob:0.94,status:'FRAUD',risk:94,ts:'14:30:11'},
+  {id:'TXN-8834F',merchant:'Netflix Premium',amount:199.99,prob:0.08,status:'SAFE',risk:8,ts:'14:29:58'},
+  {id:'TXN-3310G',merchant:'Luxury Jewels Co',amount:3200.00,prob:0.78,status:'REVIEW',risk:78,ts:'14:29:33'},
+  {id:'TXN-1122H',merchant:'Apple App Store',amount:4.99,prob:0.01,status:'SAFE',risk:1,ts:'14:29:01'},
+  {id:'TXN-6678I',merchant:'FX Wire Services',amount:15000.00,prob:0.99,status:'FRAUD',risk:99,ts:'14:28:47'},
+  {id:'TXN-9901J',merchant:'British Airways',amount:350.00,prob:0.12,status:'SAFE',risk:12,ts:'14:28:22'},
+  {id:'TXN-3345K',merchant:'Shell Petrol Station',amount:68.40,prob:0.06,status:'SAFE',risk:6,ts:'14:27:55'},
+  {id:'TXN-7788L',merchant:'Unknown Merchant',amount:5600.00,prob:0.88,status:'FRAUD',risk:88,ts:'14:27:30'},
+];
+let currentFilter='ALL';let currentPage=1;const PAGE_SIZE=5;
+function getRiskColor(r){return r>=70?'#f87171':r>=40?'#fbbf24':'#34d399'}
+function filterTable(){currentPage=1;renderTable()}
+function setFilter(f,btn){
+  currentFilter=f;currentPage=1;
+  document.querySelectorAll('.filter-pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderTable();
+}
+function renderTable(){
+  const q=document.getElementById('txSearch').value.toLowerCase();
+  const filtered=transactions.filter(t=>{
+    const mf=currentFilter==='ALL'||t.status===currentFilter;
+    const mq=!q||t.id.toLowerCase().includes(q)||t.merchant.toLowerCase().includes(q)||t.amount.toString().includes(q);
+    return mf&&mq;
+  });
+  const total=filtered.length;
+  const pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+  currentPage=Math.min(currentPage,pages);
+  const slice=filtered.slice((currentPage-1)*PAGE_SIZE,currentPage*PAGE_SIZE);
+  const tbody=document.getElementById('txBody');
+  tbody.innerHTML=slice.map(t=>{
+    const rc=getRiskColor(t.risk);
+    const sc=t.status==='FRAUD'?'s-fraud':t.status==='REVIEW'?'s-review':'s-safe';
+    const bl=t.status==='FRAUD'?'🚨 FRAUD':t.status==='REVIEW'?'⚠ REVIEW':'✓ SAFE';
+    const ac=t.status==='FRAUD'?'#f87171':t.status==='REVIEW'?'#fbbf24':'#e2e8f0';
+    return`<tr>
+      <td><span class="tx-id">${t.id}</span></td>
+      <td><span class="tx-merchant">${t.merchant}</span></td>
+      <td><span class="tx-amount" style="color:${ac}">$${t.amount.toLocaleString('en-US',{minimumFractionDigits:2})}</span></td>
+      <td><span class="tx-prob" style="color:${rc}">${(t.prob*100).toFixed(1)}%</span></td>
+      <td><span class="status-badge ${sc}">${bl}</span></td>
+      <td>
+        <div class="risk-wrap">
+          <div class="risk-bar"><div class="risk-fill-inner" style="width:${t.risk}%;background:linear-gradient(90deg,${rc}66,${rc})"></div></div>
+          <span class="risk-num" style="color:${rc}">${t.risk}</span>
+        </div>
+      </td>
+      <td><span style="font-family:var(--mono);font-size:0.75rem;color:var(--text3)">${t.ts}</span></td>
+    </tr>`;
+  }).join('');
+  const start=(currentPage-1)*PAGE_SIZE+1;
+  const end=Math.min(currentPage*PAGE_SIZE,total);
+  document.getElementById('pageInfo').textContent=`Showing ${start}–${end} of ${total} transactions`;
+  const pager=document.getElementById('pageBtns');
+  pager.innerHTML=Array.from({length:pages},(_,i)=>`<button class="page-btn${currentPage===i+1?' active':''}" onclick="goPage(${i+1})">${i+1}</button>`).join('');
+}
+function goPage(p){currentPage=p;renderTable()}
+renderTable();
+
+/* ---- PREDICTION ---- */
+const predResults=[
+  {id:'TXN-SAMPLE-001',prob:0.97,color:'#f87171'},
+  {id:'TXN-SAMPLE-002',prob:0.03,color:'#34d399'},
+  {id:'TXN-SAMPLE-003',prob:0.74,color:'#fbbf24'},
+  {id:'TXN-SAMPLE-004',prob:0.11,color:'#34d399'},
+  {id:'TXN-SAMPLE-005',prob:0.88,color:'#f87171'},
+];
+const loadingSteps=['Parsing transaction data...','Extracting features...','Running XGBoost model...','Running Neural Network...','Aggregating ensemble...','Computing SHAP values...','Done!'];
+let predRunning=false;
+function simulateUpload(){
+  if(predRunning)return;predRunning=true;
+  const dz=document.getElementById('dropzone');
+  const ls=document.getElementById('loadingState');
+  const lt=document.getElementById('loadingText');
+  const lp=document.getElementById('loadingPct');
+  const lb=document.getElementById('loadingBar');
+  document.getElementById('downloadBtn').style.display='none';
+  document.getElementById('dropIcon').textContent='⚙️';
+  document.getElementById('dropTitle').textContent='Processing...';
+  document.getElementById('dropSub').textContent='Running ML inference pipeline';
+  ls.style.display='block';
+  document.getElementById('resultsBody').innerHTML='<div class="empty-state"><div class="empty-icon" style="animation:spin 1s linear infinite">⚙️</div><div class="empty-text">Running ML inference...</div></div>';
+  document.getElementById('resultCount').textContent='Processing...';
+  let step=0;let pct=0;
+  const interval=setInterval(()=>{
+    pct=Math.min(pct+Math.random()*18+5,100);
+    lb.style.width=pct+'%';
+    lp.textContent=Math.floor(pct)+'%';
+    if(step<loadingSteps.length)lt.textContent=loadingSteps[step++];
+    if(pct>=100){clearInterval(interval);showResults();}
+  },320);
+}
+function showResults(){
+  document.getElementById('dropIcon').textContent='✅';
+  document.getElementById('dropTitle').textContent='5 Transactions Processed';
+  document.getElementById('dropSub').textContent='Inference complete — results ready';
+  document.getElementById('downloadBtn').style.display='block';
+  document.getElementById('resultCount').textContent=`${predResults.length} predictions`;
+  document.getElementById('resultsBody').innerHTML=predResults.map(r=>`
+    <div class="prob-item">
+      <div class="prob-row">
+        <span class="prob-id">${r.id}</span>
+        <span class="prob-pct" style="color:${r.color}">${(r.prob*100).toFixed(0)}%</span>
+      </div>
+      <div class="prob-track"><div class="prob-fill" style="width:0%;background:linear-gradient(90deg,${r.color}55,${r.color})" data-w="${r.prob*100}%"></div></div>
+      <div class="prob-verdict" style="color:${r.color}">${r.prob>=0.7?'HIGH RISK — FLAG FOR REVIEW':r.prob>=0.4?'MEDIUM RISK — MONITOR':'LOW RISK — LIKELY LEGITIMATE'}</div>
+    </div>
+  `).join('');
+  setTimeout(()=>{document.querySelectorAll('.prob-fill').forEach(el=>{el.style.transition='width 1.2s cubic-bezier(0.23,1,0.32,1)';el.style.width=el.dataset.w})},50);
+  predRunning=false;
+}
+// Spin animation for loading icon
+const style=document.createElement('style');style.textContent='@keyframes spin{to{transform:rotate(360deg)}}';document.head.appendChild(style);
+
+/* ---- SHAP VISUALIZATION ---- */
+const shapData=[
+  {name:'amount',val:0.42,dir:1},
+  {name:'location_delta',val:0.35,dir:1},
+  {name:'velocity_1h',val:0.31,dir:1},
+  {name:'merchant_cat',val:0.28,dir:-1},
+  {name:'card_age_days',val:0.22,dir:1},
+  {name:'foreign_txn',val:0.19,dir:1},
+  {name:'device_fp',val:0.18,dir:-1},
+  {name:'hour_of_day',val:0.15,dir:-1},
+];
+document.getElementById('shapRows').innerHTML=shapData.map(f=>`
+  <div class="shap-row">
+    <div class="shap-feat">${f.name}</div>
+    <div class="shap-bars">
+      <div class="shap-mid"></div>
+      ${f.dir===1?`<div class="shap-bar-pos" style="width:${f.val*100}%;background:linear-gradient(90deg,rgba(239,68,68,0.4),rgba(239,68,68,0.8))"></div>`:''}
+      ${f.dir===-1?`<div class="shap-bar-neg" style="width:${f.val*100}%;background:linear-gradient(90deg,rgba(0,200,255,0.8),rgba(0,200,255,0.4))"></div>`:''}
+    </div>
+    <div class="shap-val" style="color:${f.dir===1?'#f87171':'#22d3ee'}">${f.dir===1?'+':'-'}${f.val.toFixed(2)}</div>
+  </div>
+`).join('');
+
+// SHAP bar chart
+new Chart(document.getElementById('shapChart'),{
+  type:'bar',
+  data:{
+    labels:shapData.map(f=>f.name),
+    datasets:[{
+      data:shapData.map(f=>f.val*f.dir),
+      backgroundColor:shapData.map(f=>f.dir===1?'rgba(239,68,68,0.65)':'rgba(0,200,255,0.65)'),
+      borderColor:shapData.map(f=>f.dir===1?'#ef4444':'#00c8ff'),
+      borderWidth:1,borderRadius:3,
+    }]
+  },
+  options:{
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{
+      backgroundColor:'rgba(4,13,31,0.95)',borderColor:'rgba(0,200,255,0.25)',borderWidth:1,
+      titleFont:{family:'JetBrains Mono',size:10},bodyFont:{family:'JetBrains Mono',size:11},padding:10,
+      callbacks:{label:ctx=>`  SHAP: ${ctx.parsed.x>0?'+':''}${ctx.parsed.x.toFixed(2)}`}
+    }},
+    scales:{
+      x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'JetBrains Mono',size:10}}},
+      y:{grid:{display:false},ticks:{color:'#94a3b8',font:{family:'JetBrains Mono',size:9}}}
+    }
+  }
+});
+
+// AI Insights
+const insights=[
+  {tag:'PRIMARY RISK FACTOR',body:'Transaction amount ($15,000) is 47× above the account average, contributing the highest SHAP value toward fraud classification. Ensemble confidence: 99.1%.'},
+  {tag:'BEHAVIORAL ANOMALY',body:'Location delta of 2,400km from last transaction in under 3 hours is physically impossible. Geographic velocity feature triggered 3 separate anomaly detectors.'},
+  {tag:'DEVICE FINGERPRINT',body:'New device with no prior history linked to this account. Device fingerprint mismatch combined with unknown browser agent increases risk by +0.18 SHAP units.'},
+  {tag:'ENSEMBLE VERDICT',body:'All 5 models unanimously classify as HIGH RISK. XGBoost: 0.99, LightGBM: 0.97, LSTM: 0.96, Neural Net: 0.98, Isolation Forest: anomaly.',verdict:true},
+];
+document.getElementById('insightsPanel').innerHTML=insights.map(i=>`
+  <div class="insight-block">
+    <div class="insight-tag"><div class="insight-tag-dot"></div>${i.tag}</div>
+    <div class="insight-body">${i.body}</div>
+    ${i.verdict?'<div class="verdict-chip">🚨 HIGH RISK — BLOCK RECOMMENDED</div>':''}
+  </div>
+`).join('');
+
+/* ---- NAVBAR SCROLL ---- */
+window.addEventListener('scroll',()=>{
+  const nav=document.getElementById('navbar');
+  nav.style.background=window.scrollY>50?'rgba(2,10,24,0.98)':'rgba(2,10,24,0.85)';
+});
+</script>
+</body>
+</html>
